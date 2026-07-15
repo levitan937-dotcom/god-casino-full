@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOD MODE CASINO</title>
+<style>
+ :root{--bg:#0a0a0a;--card:#111;--text:#fff;--accent:#00ff88}
+ .light{--bg:#f0f0f0;--card:#fff;--text:#000;--accent:#ff00aa}
+ *{box-sizing:border-box}
+ body{font-family:'Arial';background:var(--bg);color:var(--text);margin:0;padding:10px;transition:0.3s}
+ .topbar{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:10px;border-radius:10px;margin-bottom:15px;position:sticky;top:0;z-index:10;flex-wrap:wrap}
+ #balance{font-size:20px;color:#ffd700;font-weight:bold}
+ input,select{padding:8px;border-radius:5px;border:1px solid #555;background:var(--bg);color:var(--text)}
+ .game{border:2px solid var(--accent);border-radius:12px;padding:15px;margin:15px 0;background:var(--card)}
+ button{padding:12px 18px;margin:5px;border:none;border-radius:8px;background:linear-gradient(45deg,var(--accent),#00ccff);color:#000;font-weight:bold;cursor:pointer;transition:0.2s}
+ button:hover{transform:scale(1.05)}
+ button:active{transform:scale(0.95)}
+ .admin{background:#330000;border-color:red}
+ .grid{display:grid;gap:5px}
+ .tile{background:#222;padding:15px;border-radius:6px;text-align:center;cursor:pointer;transition:0.3s}
+ .tile:hover{background:#333}
+ .win{background:var(--accent)!important;color:#000;animation:pulse 0.5s}
+ @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+ .side{display:flex;gap:10px;flex-wrap:wrap}
+ .panel{flex:1;min-width:280px;background:var(--card);padding:10px;border-radius:10px;border:2px solid var(--accent)}
+ #chatBox{height:200px;overflow-y:auto;background:var(--bg);padding:5px;border-radius:8px;margin-bottom:10px}
+ .multiplier{font-size:36px;color:var(--accent);text-align:center;font-weight:bold}
+ canvas{background:#000;border-radius:8px;width:100%;max-width:400px}
+</style>
+</head>
+<body>
+<div class="topbar">
+ <div>
+  <h2 id="balance">Balance: $10000</h2>
+  <input type="text" id="username" placeholder="Your Name" onchange="saveName()">
+  <button onclick="toggleTheme()">🌙/☀️</button>
+ </div>
+ <div>
+  <input type="number" id="bet" value="100" min="10">
+  <button onclick="deposit()">DEPOSIT</button>
+  <button onclick="withdraw()">WITHDRAW</button>
+ </div>
+</div>
+<h1>😈 GOD MODE CASINO v4</h1>
+
+<!-- ADMIN PANEL -->
+<div class="game admin">
+ <h3>⚙️ ADMIN PANEL</h3>
+ <label>RTP: <input type="range" id="rtp" min="50" max="99" value="95" oninput="setRTP(this.value)"> <span id="rtpVal">95%</span></label>
+ <button onclick="addCredits()">+ $10,000 Credits</button>
+ <button onclick="resetAll()">RESET EVERYTHING</button>
+ <p>Controls win rate for ALL games. 95% = demo mode</p>
+</div>
+
+<div class="side">
+ <div class="panel"><h3>🏆 LEADERBOARD</h3><div id="leaderboard"></div></div>
+ <div class="panel"><h3>💬 LIVE CHAT</h3><div id="chatBox"></div><input type="text" id="chatInput" placeholder="Say something..."><button onclick="sendChat()">Send</button></div>
+</div>
+
+<!-- ALL 12 GAMES -->
+<div class="game">
+ <h3>📈 CRASH</h3>
+ <canvas id="crashCanvas" height="150"></canvas>
+ <div class="multiplier" id="crashMult">1.00x</div>
+ <button onclick="startCrash()">START</button>
+ <button onclick="cashoutCrash()" id="crashCash" disabled>CASH OUT</button>
+ <p id="crashResult"></p>
+</div>
+
+<div class="game">
+ <h3>🔺 PLINKO</h3>
+ <canvas id="plinkoCanvas" height="300"></canvas>
+ <button onclick="dropPlinko()">DROP BALL</button>
+ <p id="plinkoResult"></p>
+</div>
+
+<div class="game">
+ <h3>💣 MINES</h3>
+ <p>Find gems. Avoid 3 mines. Each gem = 1.4x</p>
+ <div class="grid" id="minesGrid" style="grid-template-columns:repeat(5,1fr)"></div>
+ <button onclick="newMines()">NEW GAME</button>
+ <button onclick="cashoutMines()">CASH OUT</button>
+ <p id="minesResult"></p>
+</div>
+
+<div class="game">
+ <h3>✈️ AVIATOR</h3>
+ <div class="multiplier" id="aviatorMult">1.00x</div>
+ <button onclick="startAviator()">START</button>
+ <button onclick="cashoutAviator()" id="aviatorCash" disabled>CASH OUT</button>
+ <p id="aviatorResult"></p>
+</div>
+
+<div class="game">
+ <h3>🎡 WHEEL</h3>
+ <div style="font-size:2em;text-align:center;margin:20px 0" id="wheelDisplay">💰</div>
+ <button onclick="spinWheel()">SPIN</button>
+ <p id="wheelResult"></p>
+</div>
+
+<div class="game">
+ <h3>🗼 TOWER</h3>
+ <p>Climb the tower. Wrong tile = lose. Multiply: 1.5x per level</p>
+ <div class="grid" id="towerGrid" style="grid-template-columns:repeat(5,1fr)"></div>
+ <button onclick="newTower()">NEW GAME</button>
+ <button onclick="cashoutTower()">CASH OUT</button>
+ <p id="towerResult"></p>
+</div>
+
+<div class="game">
+ <h3>🐔 CHICKEN</h3>
+ <p>Step forward. Multiplier: <span id="chickenMult">1.00x</span></p>
+ <button onclick="chickenStep()">STEP</button>
+ <button onclick="chickenCash()">CASH OUT</button>
+ <p id="chickenResult"></p>
+</div>
+
+<div class="game">
+ <h3>🎱 BALLS</h3>
+ <p>Draw 3 lucky balls</p>
+ <div style="font-size:2em;text-align:center;margin:10px 0" id="ballsDisplay"></div>
+ <button onclick="luckyBalls()">DRAW</button>
+ <p id="ballsResult"></p>
+</div>
+
+<div class="game">
+ <h3>🔢 NUMBERS</h3>
+ <p>Pick a number (1-7). Correct = 6x win</p>
+ <button onclick="luckyNum(1)">1</button>
+ <button onclick="luckyNum(2)">2</button>
+ <button onclick="luckyNum(3)">3</button>
+ <button onclick="luckyNum(4)">4</button>
+ <button onclick="luckyNum(5)">5</button>
+ <button onclick="luckyNum(6)">6</button>
+ <button onclick="luckyNum(7)">7</button>
+ <p id="numResult"></p>
+</div>
+
+<div class="game">
+ <h3>🎟️ SCRATCH</h3>
+ <p>Scratch the card. 3 match = 5x win</p>
+ <div style="font-size:1.5em;text-align:center;margin:10px 0" id="scratchDisplay">? ? ?</div>
+ <button onclick="scratch()">SCRATCH</button>
+ <p id="scratchResult"></p>
+</div>
+
+<div class="game">
+ <h3>💎 MEGA SPIN</h3>
+ <p>5 Reels. Match symbols for big wins!</p>
+ <div style="font-size:2em;text-align:center;margin:10px 0;letter-spacing:10px" id="megaDisplay">🎰 🎰 🎰 🎰 🎰</div>
+ <button onclick="megaSpin()">SPIN</button>
+ <p id="megaResult"></p>
+</div>
+
+<div class="game">
+ <h3>🃏 BLACKJACK</h3>
+ <p>Dealer: <span id="dealerCard">?</span> | You: <span id="playerCards">?</span></p>
+ <button onclick="dealBJ()">DEAL</button>
+ <button onclick="hitBJ()">HIT</button>
+ <button onclick="standBJ()">STAND</button>
+ <p id="bjResult"></p>
+</div>
+
+<script>
+let balance = parseInt(localStorage.getItem('casinoBalance')) || 10000;
+let username = localStorage.getItem('casinoName') || 'Player';
+let rtp = parseInt(localStorage.getItem('rtp')) || 95;
+let theme = localStorage.getItem('theme') || 'dark';
+document.body.className = theme;
+document.getElementById('username').value = username;
+document.getElementById('rtp').value = rtp;
+document.getElementById('rtpVal').innerText = rtp+'%';
+update();
+renderLB();
+renderChat();
+
+function saveName(){username=document.getElementById('username').value;localStorage.setItem('casinoName',username);renderLB();renderChat()}
+function update(){document.getElementById('balance').innerText=`Balance: $${balance.toFixed(0)}`;localStorage.setItem('casinoBalance',balance)}
+function getBet(){let b=parseInt(document.getElementById('bet').value);if(b>balance||b<=0){alert("Invalid bet");return 0;}return b}
+function winChance(){return Math.random()*100<rtp}
+
+function toggleTheme(){theme=theme==='dark'?'light':'dark';document.body.className=theme;localStorage.setItem('theme',theme)}
+function deposit(){let amt=prompt("Demo Deposit Amount:");if(amt){balance+=parseInt(amt);update()}}
+function withdraw(){let amt=prompt("Demo Withdraw Amount:");if(amt&&amt<=balance){balance-=parseInt(amt);update()}}
+function setRTP(v){rtp=v;document.getElementById('rtpVal').innerText=v+'%';localStorage.setItem('rtp',v)}
+function addCredits(){balance+=10000;update()}
+function resetAll(){if(confirm('Reset everything?')){localStorage.clear();location.reload()}}
+
+let leaderboard=JSON.parse(localStorage.getItem('leaderboard'))||[];
+let chat=JSON.parse(localStorage.getItem('chat'))||[];
+function addToLB(amount){leaderboard.push({name:username,win:amount});leaderboard.sort((a,b)=>b.win-a.win);leaderboard=leaderboard.slice(0,10);localStorage.setItem('leaderboard',JSON.stringify(leaderboard));renderLB()}
+function renderLB(){document.getElementById('leaderboard').innerHTML=leaderboard.map((p,i)=>`<div>${i+1}. ${p.name}: $${p.win.toFixed(0)}</div>`).join('')||'No winners yet'}
+function sendChat(){let txt=document.getElementById('chatInput').value;if(!txt)return;chat.push({name:username,text:txt,time:new Date().toLocaleTimeString()});if(chat.length>50)chat.shift();localStorage.setItem('chat',JSON.stringify(chat));document.getElementById('chatInput').value='';renderChat()}
+function renderChat(){document.getElementById('chatBox').innerHTML=chat.map(m=>`<div><b>${m.name}:</b> ${m.text}</div>`).join('')}
+
+let crashRun=false,crashMult=1;
+function startCrash(){let bet=getBet();if(!bet)return;balance-=bet;update();crashRun=true;crashMult=1;document.getElementById('crashCash').disabled=false;
+let crashPoint=winChance()?2+Math.random()*3:1+Math.random()*1.2;
+let int=setInterval(()=>{if(!crashRun){clearInterval(int);return}crashMult+=0.03;document.getElementById('crashMult').innerText=crashMult.toFixed(2)+'x';
+if(crashMult>=crashPoint){crashRun=false;clearInterval(int);document.getElementById('crashCash').disabled=true;document.getElementById('crashResult').innerText='CRASHED at '+crashPoint.toFixed(2)+'x'}},50)}
+function cashoutCrash(){if(!crashRun)return;crashRun=false;let win=getBet()*crashMult;balance+=win;if(win>500)addToLB(win);document.getElementById('crashCash').disabled=true;document.getElementById('crashResult').innerText='Cashed '+crashMult.toFixed(2)+'x! +$'+win.toFixed(0)+' 🎉';update()}
+
+function dropPlinko(){let bet=getBet();if(!bet)return;balance-=bet;update();
+let ctx=document.getElementById('plinkoCanvas').getContext('2d');
+let x=200,y=20,mults=[0.5,0.7,1,1.5,2,3,5,3,2,1.5,1,0.7,0.5];
+let bucket=Math.floor(Math.random()*13);
+let win=bet*mults[bucket];
+let int=setInterval(()=>{ctx.clearRect(0,0,400,300);
+for(let r=0;r<8;r++)for(let c=0;c<=r;c++){ctx.fillStyle='#ffd700';ctx.fillRect(30+c*50-r*25,30+r*30,5,5)}
+ctx.beginPath();ctx.arc(x,y,8,0,6.28);ctx.fillStyle='#00ff88';ctx.fill();y+=10;x+=(Math.random()<0.5?-5:5);
+if(y>270){clearInterval(int);balance+=win;if(win>200)addToLB(win);document.getElementById('plinkoResult').innerText='Landed x'+mults[bucket]+'! Won $'+win.toFixed(0);update()}},50)}
+
+let minesGame=[],minesStep=0,minesBet=0;
+function newMines(){document.getElementById('minesGrid').innerHTML='';minesStep=0;minesBet=getBet();if(!minesBet)return;balance-=minesBet;update();
+minesGame=Array(25).fill('gem');let mineSpots=[];while(mineSpots.length<3)mineSpots.push(Math.floor(Math.random()*25));mineSpots.forEach(i=>minesGame[i]='mine');
+minesGame.forEach((v,i)=>{let d=document.createElement('div');d.className='tile';d.onclick=()=>clickMine(i,d);document.getElementById('minesGrid').appendChild(d)})}
+function clickMine(i,el){if(el.classList.contains('win'))return;if(minesGame[i]==='mine'){el.innerText='💣';el.style.background='red';document.getElementById('minesResult').innerText='BOOM! Lost'}else{minesStep++;el.classList.add('win');el.innerText='💎';let win=minesBet*(1.4**minesStep);document.getElementById('minesResult').innerText='Gem! Mult '+(1.4**minesStep).toFixed(2)+'x'}}
+function cashoutMines(){if(minesStep==0)return;let win=minesBet*(1.4**minesStep);balance+=win;if(win>200)addToLB(win);document.getElementById('minesResult').innerText='Cashed $'+win.toFixed(0)+' 🎉';minesStep=0;update()}
+
+let aviatorRun=false,aviatorMult=1;
+function startAviator(){let bet=getBet();if(!bet)return;balance-=bet;update();aviatorRun=true;aviatorMult=1;document.getElementById('aviatorCash').disabled=false;
+let crashPoint=winChance()?1.5+Math.random()*4:1+Math.random()*0.8;
+let int=setInterval(()=>{if(!aviatorRun){clearInterval(int);return}aviatorMult+=0.05;document.getElementById('aviatorMult').innerText=aviatorMult.toFixed(2)+'x';
+if(aviatorMult>=crashPoint){aviatorRun=false;clearInterval(int);document.getElementById('aviatorCash').disabled=true;document.getElementById('aviatorResult').innerText='CRASHED at '+crashPoint.toFixed(2)+'x'}},50)}
+function cashoutAviator(){if(!aviatorRun)return;aviatorRun=false;let win=getBet()*aviatorMult;balance+=win;if(win>500)addToLB(win);document.getElementById('aviatorCash').disabled=true;document.getElementById('aviatorResult').innerText='Cashed '+aviatorMult.toFixed(2)+'x! +$'+win.toFixed(0)+' 🎉';update()}
+
+function spinWheel(){let bet=getBet();if(!bet)return;balance-=bet;update();
+let symbols=['🍒','🍒','🍒','🎰','🎰','💎','💎','🏆','🏆','📕'];
+let result=symbols[Math.floor(Math.random()*symbols.length)];
+let mults={🍒:1.5,🎰:2,💎:3,🏆:5,📕:0};
+let win=bet*mults[result];
+document.getElementById('wheelDisplay').innerText=result;
+if(win>0){balance+=win;if(win>200)addToLB(win);document.getElementById('wheelResult').innerText='Won x'+mults[result]+'! +$'+win.toFixed(0)}else{document.getElementById('wheelResult').innerText='No luck this time'}update()}
+
+let towerGame=[],towerStep=0,towerBet=0;
+function newTower(){document.getElementById('towerGrid').innerHTML='';towerStep=0;towerBet=getBet();if(!towerBet)return;balance-=towerBet;update();
+towerGame=Array(25).fill('safe');let bombSpots=[];while(bombSpots.length<5)bombSpots.push(Math.floor(Math.random()*25));bombSpots.forEach(i=>towerGame[i]='bomb');
+towerGame.forEach((v,i)=>{let d=document.createElement('div');d.className='tile';d.onclick=()=>clickTower(i,d);document.getElementById('towerGrid').appendChild(d)})}
+function clickTower(i,el){if(el.classList.contains('win'))return;if(towerGame[i]==='bomb'){el.innerText='💣';el.style.background='red';document.getElementById('towerResult').innerText='BOOM! Lost'}else{towerStep++;el.classList.add('win');el.innerText='✅';document.getElementById('towerResult').innerText='Level '+towerStep+'! Mult '+(1.5*towerStep).toFixed(2)+'x'}}
+function cashoutTower(){if(towerStep==0)return;let win=towerBet*(1.5*towerStep);balance+=win;if(win>200)addToLB(win);document.getElementById('towerResult').innerText='Cashed $'+win.toFixed(0)+' 🎉';towerStep=0;update()}
+
+let chickenStep=0,chickenBet=0,chickenRun=false;
+function chickenStep(){let bet=getBet();if(!bet||chickenRun)return;if(chickenStep==0){chickenBet=bet;balance-=bet;update();chickenRun=true}
+if(winChance()){chickenStep++;document.getElementById('chickenMult').innerText=(1.2**chickenStep).toFixed(2)+'x';document.getElementById('chickenResult').innerText='Step '+chickenStep+'! Multiplier: '+(1.2**chickenStep).toFixed(2)+'x'}else{document.getElementById('chickenResult').innerText='CHICKEN! Game Over';chickenRun=false;chickenStep=0}}
+function chickenCash(){if(chickenStep==0)return;let win=chickenBet*(1.2**chickenStep);balance+=win;if(win>200)addToLB(win);document.getElementById('chickenResult').innerText='Cashed $'+win.toFixed(0)+' 🎉';chickenStep=0;chickenRun=false;update()}
+
+function luckyBalls(){let bet=getBet();if(!bet)return;balance-=bet;update();
+let balls=['🔴','🔴','🔴','🟢','🟢','🔵','🔵','🟡','⚪','⚫'];
+let result=[balls[Math.floor(Math.random()*balls.length)],balls[Math.floor(Math.random()*balls.length)],balls[Math.floor(Math.random()*balls.length)]];
+document.getElementById('ballsDisplay').innerText=result.join(' ');
+let matches=result[0]==result[1]&&result[1]==result[2]?3:result[0]==result[1]||result[1]==result[2]?2:0;
+let win=matches==3?bet*10:matches==2?bet*2:0;
+if(win>0){balance+=win;if(win>200)addToLB(win);document.getElementById('ballsResult').innerText='Matched '+matches+'! Won $'+win.toFixed(0)}else{document.getElementById('ballsResult').innerText='No match'}update()}
+
+function luckyNum(pick){let bet=getBet();if(!bet)return;balance-=bet;update();
+let correct=Math.floor(Math.random()*7)+1;
+if(pick==correct){let win=bet*6;balance+=win;if(win>200)addToLB(win);document.getElementById('numResult').innerText='CORRECT! Number was '+correct+'. Won $'+win.toFixed(0);update()}else{document.getElementById('numResult').innerText='Wrong! Number was '+correct}}
+
+function scratch(){let bet=getBet();if(!bet)return;balance-=bet;update();
+let symbols=['💎','💎','💎','🎰','🎰','🍒','🍒','🏆','🏆','❌'];
+let card=[symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)]];
+document.getElementById('scratchDisplay').innerText=card.join(' ');
+let matches=card[0]==card[1]&&card[1]==card[2]?3:card[0]==card[1]||card[1]==card[2]?2:0;
+let win=matches==3?bet*5:matches==2?bet*1.5:0;
+if(win>0){balance+=win;if(win>200)addToLB(win);document.getElementById('scratchResult').innerText='Matched '+matches+'! Won $'+win.toFixed(0)}else{document.getElementById('scratchResult').innerText='No match'}update()}
+
+function megaSpin(){let bet=getBet();if(!bet)return;balance-=bet;update();
+let symbols=['🍒','🍒','🍒','🎰','🎰','💎','🏆','🏆','🏆','👑'];
+let reels=[symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)],symbols[Math.floor(Math.random()*symbols.length)]];
+document.getElementById('megaDisplay').innerText=reels.join(' ');
+let allMatch=reels.every(r=>r===reels[0]);
+let twoMatch=reels.filter(r=>r===reels[0]).length>=3;
+let win=allMatch?bet*20:twoMatch?bet*5:0;
+if(win>0){balance+=win;if(win>300)addToLB(win);document.getElementById('megaResult').innerText='Won $'+win.toFixed(0)+' 🎉'}else{document.getElementById('megaResult').innerText='No match'}update()}
+
+let bjDealerCard=0,bjPlayerCards=[],bjGameActive=false;
+function dealBJ(){let bet=getBet();if(!bet)return;balance-=bet;update();bjGameActive=true;
+bjDealerCard=Math.floor(Math.random()*10)+1;bjPlayerCards=[Math.floor(Math.random()*10)+1,Math.floor(Math.random()*10)+1];
+document.getElementById('dealerCard').innerText=bjDealerCard;document.getElementById('playerCards').innerText=bjPlayerCards.join(' + ')+' ('+bjPlayerCards.reduce((a,b)=>a+b)+')'}
+function hitBJ(){if(!bjGameActive)return;let newCard=Math.floor(Math.random()*10)+1;bjPlayerCards.push(newCard);let total=bjPlayerCards.reduce((a,b)=>a+b);
+document.getElementById('playerCards').innerText=bjPlayerCards.join(' + ')+' ('+total+')';
+if(total>21){document.getElementById('bjResult').innerText='BUST! You lost';bjGameActive=false}}
+function standBJ(){if(!bjGameActive)return;bjGameActive=false;let playerTotal=bjPlayerCards.reduce((a,b)=>a+b);let dealerTotal=bjDealerCard;
+if(playerTotal>21){document.getElementById('bjResult').innerText='You busted'}else if(dealerTotal>playerTotal){document.getElementById('bjResult').innerText='Dealer wins'}else if(dealerTotal==playerTotal){document.getElementById('bjResult').innerText='Push';balance+=getBet()}else{let win=getBet()*2;balance+=win;if(win>200)addToLB(win);document.getElementById('bjResult').innerText='You win $'+win.toFixed(0)}update()}
+
+</script>
+</body>
+</html>
